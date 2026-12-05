@@ -1,42 +1,66 @@
-# Verification and Testing Results
-## Campus Area Network Lab
+# Connectivity and Validation Testing
 
-This document records connectivity and security validation tests performed in Cisco Packet Tracer.
+**Status: 16 of 16 tests run in the final Packet Tracer file** (`advanced-networking-can-lab.pkt`, Packet Tracer 9.0.1): 15 PASS, 1 PARTIAL, 0 FAIL. Known issues from the build checks are listed in the result log (EtherChannel 0e, IPS on load 0g, wireless split scope W4). For tests that must fail, PASS means the traffic was blocked as intended. PARTIAL means part of the expected evidence was captured.
 
-### Test Environment
-- All devices powered on and configured
-- OSPF converged
-- DHCP operational
-- Firewall rules applied
+| # | Test | Source | Destination | Method | Expected | Result | Observed | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Department workstation -> local default gateway | PC-A-LABA-01 (CS, DHCP) | 10.50.2.1 (VLAN 10 SVI on BLDGA-DIST-SW1) | ping | Success | PASS | PC-A-LABA-01 DHCP: ipconfig IPv4 10.50.2.16 mask 255.255.255.192 gw 10.50.2.1; ping 10.50.2.1 4/4 replies 0% loss | screenshots/T01.png |
+| 2 | Department workstation -> permitted device in another building | PC-A-LABA-01 (Bldg A, CS) | PR-B-ENG-01 10.50.2.66 (Bldg B printer) | ping | Success | PASS | PC-A-LABA-01 ping 10.50.2.66: Sent 4 Received 3 Lost 1 (first request timed out = ARP, then 3 replies TTL=125) | screenshots/T02.png |
+| 3 | Department workstation -> permitted campus server | PC-C-HUM-01 (Bldg C) | APP-SRV1 10.50.2.196 | ping + web browser http://app1.campus.internal | Success | PASS | PC-C-HUM-01 ping 10.50.2.196 Sent 4 Received 2 Lost 2 (first 2 timed out, ARP warm-up, then replies TTL=126); Web Browser http://app1.campus.internal shows Cisco Packet Tracer default page | screenshots/T03.png, screenshots/T03a.png |
+| 4 | Wireless client -> wireless gateway | LT-B-F1-W01 (DHCP from 10.50.0.0/23) | 10.50.0.1 (HSRP VIP) | ping | Success | PASS | LT-B-F1-W01 DHCP ipconfig IPv4 10.50.1.4 /23 (255.255.254.0) gw 10.50.0.1 DNS 10.50.2.202 (note: address is 10.50.1.4 not 10.50.0.11+, still in 10.50.0.0/23 wifi pool); ping 10.50.0.1 Sent 4 Received 4 Lost 0 | screenshots/T04.png |
+| 5 | Wireless client -> campus server | LT-OUTDOOR-W01 (outdoor common area) | FILE-SRV1 10.50.2.198 | ping | Success | PASS | LT-OUTDOOR-W01 ping 10.50.2.198 Sent 4 Received 3 Lost 1 (first timed out, ARP warm-up; then replies TTL=127) | screenshots/T05.png |
+| 6 | Wireless client -> simulated Internet | LT-C-F2-W01 | INET-SRV1 192.0.2.80 | ping + http://inet.example.test | Success | PASS | LT-C-F2-W01 ping 192.0.2.80: first run Lost 4 (ARP/NAT warm-up), second run Sent 4 Received 3 Lost 1 TTL=123; Web Browser http://inet.example.test shows Cisco Packet Tracer page | screenshots/T06.png, screenshots/T06a.png |
+| 7 | Administrative workstation -> permitted server-room device | PC-A-ADM-01 (Administration) | PRINT-SRV1 10.50.2.200 | ping | Success | PASS | PC-A-ADM-01 ping 10.50.2.200 (PRINT-SRV1) Sent 4 Received 2 Lost 2 (first 2 timed out ARP warm-up, then replies TTL=126). Note: PT was restarted from the saved pkt just before this test, so ARP/DHCP state was cold | screenshots/T07.png |
+| 8 | IT workstation -> permitted infrastructure device | PC-A-IT-01 (IT-OPS) | CORE-SW1 10.50.3.226 | ssh -l netadmin | Success (login prompt) | PASS | PC-A-IT-01 (10.50.3.166) ssh -l netadmin 10.50.3.226: first attempt right after PT restart gave "% Connection refused by remote host" (cold state); retry showed Password: prompt, login with ADMIN_SECRET gave CORE-SW1# (secret not shown in shot) | screenshots/T08.png |
+| 8b | (control) non-IT workstation -> infrastructure device | PC-A-LABA-01 (CS) | CORE-SW1 10.50.3.226 | ssh -l netadmin | Must FAIL (MGMT-ONLY VTY ACL) | PASS | PC-A-LABA-01 ssh -l netadmin 10.50.3.226 -> "% Connection refused by remote host" (no Password prompt; MGMT-ONLY ACL) | screenshots/T08b.png |
+| 9 | Internal workstation -> Internet | PC-B-MATH-01 | INET-SRV1 192.0.2.80 | ping + web browser | Success (PAT to 203.0.113.2) | PASS | PC-B-MATH-01 ping 192.0.2.80 first run Lost 4 (cold ARP/NAT), second run Sent 4 Received 4 Lost 0 TTL=122; Web Browser http://192.0.2.80 shows Cisco Packet Tracer page; CAMPUS-FW1 show xlate: TCP PAT from inside:10.50.2.236/1025 to outside:203.0.113.2/1025 (2 in use) | screenshots/T09.png, screenshots/T09a.png, screenshots/T09b.png |
+| 10 | External Internet host -> public DMZ web server | EXT-HOST1 192.0.2.10 | http://www.campus.test (203.0.113.5 -> 10.50.3.178) | web browser | Success | PASS | EXT-HOST1 Web Browser http://www.campus.test: first load Request Timeout (cold), retry via Go loaded Cisco Packet Tracer default page (WEB-DMZ1) | screenshots/T10.png |
+| 11 | External Internet host -> internal workstation | EXT-HOST1 | PR-A-CS-01 10.50.2.2 and 203.0.113.2 | ping | Must FAIL (no OUTSIDE-IN permit) | PASS | EXT-HOST1 ping 10.50.2.2 Sent 4 Received 0 Lost 4; ping 203.0.113.2 Sent 4 Received 0 Lost 4. CAMPUS-FW1 show access-list: OUTSIDE-IN has only permit tcp any host 10.50.3.178 eq www (hitcnt=2) and eq 443 (hitcnt=0); no ICMP/other permit, no hit for the pings (ASA in PT lacks "show access-list NAME" argument, used plain show access-list) | screenshots/T11.png, screenshots/T11a.png |
+| 12 | IT Sandbox -> prohibited administrative resource | PC-A-SBX-01 (IT-SANDBOX) | PR-A-ADM-01 10.50.3.130; CORE-SW1 10.50.3.226 | ping; ssh | Must FAIL (SANDBOX-IN ACL) | PASS | PC-A-SBX-01 ping 10.50.3.130 (mgmt) Sent 4 Received 0, replies Destination host unreachable from 10.50.3.1; ssh -l netadmin 10.50.3.226 Connection timed out; ping 10.50.3.1 4/4 TTL=255; ping 192.0.2.80 3/4 TTL=122 (first timeout ARP). Sandbox blocked from mgmt, internet allowed. (switch ACL counters not captured, time) | screenshots/T12.png |
+| 13 | Inter-building routing | PC-C-ARTS-01 (Bldg C) | PR-A-CS-01 10.50.2.2 (Bldg A) | tracert | Success: BLDGC-DIST-SW1 -> CORE-SW1/2 -> BLDGA-DIST-SW1 | PASS | PC-C-ARTS-01 tracert 10.50.2.2: 1 10.50.3.97 (BLDGC-DIST-SW1), 2 10.50.4.21 (core), 3 10.50.4.6 (BLDGA-DIST side), 4 10.50.2.2; Trace complete | screenshots/T13.png |
+| 14 | DHCP assignment | PC-B-LABC-01; LT-A-F1-W01; AP-B-F1-01 | DHCP pools on BLDGB-DIST-SW1 / CORE-SW1 | ipconfig /renew; show ip dhcp binding | Address in the correct pool (outside excluded range), correct gateway and DNS | PARTIAL | PC-B-LABC-01 ipconfig /renew: 10.50.2.81 mask 255.255.255.192 gw 10.50.2.65 DNS 10.50.2.202 (ENG pool correct). BLDGB-DIST-SW1 show ip dhcp binding (after PT restart, re-converged): 10.50.2.80/.81 (ENG), 10.50.3.198-.201 (INFRA-B incl AP-B-F1-01 range), 10.50.2.235/.236. NOT captured: LT-A-F1-W01 laptop IP (10.50.0.11+) and CORE-SW1 binding (time; PT crashed twice from mis-click closing main window) | screenshots/T14.png, screenshots/T14b.png |
+| 15 | DNS / hostname resolution | PC-A-CS-OFF01 | DNS-SRV1 10.50.2.202 | nslookup app1.campus.internal; ping files.campus.internal | Resolves to 10.50.2.196 | PASS | PC-A-CS-OFF01 nslookup app1.campus.internal: Server 10.50.2.202, Address 10.50.2.196; ping files.campus.internal resolves 10.50.2.198, Sent 4 Received 2 Lost 2 (first 2 timeouts ARP) TTL=126 | screenshots/T15.png |
 
-### Required Tests
+## Build checks and extra evidence
 
-| Test | Source | Destination | Expected Result | Actual Result | Notes / Evidence |
-|------|--------|-------------|-----------------|---------------|------------------|
-| Department workstation → local default gateway | CS PC (10.50.2.10) | 10.50.2.1 | Success | Success | Screenshot: ping_cs_gateway.png |
-| Department workstation → device in another building | CS PC | Engineering PC (Building B) | Success | Success | Inter-building OSPF working |
-| Department workstation → campus server | Business PC | File Server (10.50.3.100) | Success | Success | |
-| Wireless client → wireless gateway | Laptop on CampusWiFi | 10.50.0.1 | Success | Success | Associated, received DHCP |
-| Wireless client → campus server | Wireless Laptop | App Server | Success | Success | |
-| Wireless client → simulated Internet | Wireless Laptop | ISP test host | Success | Success | PAT working |
-| Administrative workstation → server-room device | Admin PC | NAS | Success | Success | |
-| IT workstation → infrastructure device | IT Sandbox PC | Management switch | Restricted / Success as permitted | Success (permitted) | |
-| Internal workstation → Internet | Any internal PC | 8.8.8.8 or ISP host | Success | Success | Outbound NAT |
-| External Internet host → public DMZ Web server | ISP PC | Public Web (NAT) | Success (HTTP) | Success | Static NAT / port forward |
-| External Internet host → internal workstation | ISP PC | CS PC | Failure | Failure | Correct — firewall blocks unsolicited inbound |
-| IT Sandbox → prohibited administrative resource | IT Sandbox PC | Admin server | Failure | Failure | ACL correctly denies |
-| Inter-building routing test | Building C PC | Building A server | Success | Success | |
-| DHCP assignment test | New PC | Any client VLAN | Receives IP, mask, GW, DNS | Success | Exclusions in place |
-| DNS / hostname resolution (if implemented) | Client | Server by name | Success | N/A or Success | Optional |
+These checks come from `campus/CAMPUS-CHECKS.md`. They confirm the build itself (devices powered, routing, HSRP, EtherChannel, firewall, IPS, wireless path) before and alongside the 15 tests.
 
-### Security Policy Failure Explanations
-- **External → Internal failure**: Demonstrates correct firewall policy. No unsolicited inbound connections are allowed to internal VLANs. Only explicitly permitted DMZ services are reachable.
-- **IT Sandbox → Admin failure**: Demonstrates logical separation. ACL on the path between IT Sandbox VLAN and administrative/server networks denies traffic as required.
+| Check | Result | Observed | Evidence |
+|---|---|---|---|
+| 0a | PASS | CORE-SW1, CORE-SW2, BLDGA/B/C-DIST-SW1 all gave IOS prompt (console login then enable) - no "Device must be powered on". 00a.png is a montage of later shots from those devices | screenshots/00a.png, screenshots/0a-CORE-SW2.png, screenshots/0a-BLDGA-DIST-SW1.png, screenshots/0a-BLDGC-DIST-SW1.png |
+| 0b | PASS | CORE-SW1 Gi1/1/1-1/1/4 up/up (10.50.4.5,.13,.21,.1) | screenshots/00b.png |
+| 0c | PASS | CORE-SW1 OSPF FULL with 3.3.3.1,3.3.3.2,3.3.3.3,2.2.2.2,4.4.4.4 (IPS-RTR1 4.4.4.4 on Gi1/0/1) | screenshots/00c.png |
+| 0d | PASS | GW of last resort 10.50.4.30; O*E2 0.0.0.0/0 via 10.50.4.30 Gi1/0/1; O routes for building subnets | screenshots/00d.png |
+| 0e | FAIL | BLDGA/B/C-DIST-SW1 all identical: Po1(SD) no protocol/no members; Po2(SD) PAgP Gi1/0/3(s) Gi1/0/4(s) suspended - console shows %EC-5-CANNOT_BUNDLE2 duplex mismatch Gi1/0/3 full vs Gi1/0/4 half; no (SU)/(P) | screenshots/00e-A.png, screenshots/00e-B.png, screenshots/00e-C.png |
+| 0f | PASS | CORE-SW1 Active prio110 Vl99/100/120 (VIP 10.50.3.225/10.50.2.193/10.50.0.1); CORE-SW2 prio100 Standby for all three | screenshots/00f1.png, screenshots/00f2.png |
+| 0g | FAIL | As loaded: show running-config \| include ip ips printed nothing (PT dropped ip ips lines, known quirk); dir flash: shows ipsdir, sigdef-category.xml, sigdef-default.xml. After pasting IPS-PASTE.txt cleanly (no errors, ips on Gi0/0-2) lines are present | screenshots/00g.png, screenshots/00g-after-paste.png |
+| 0h | PASS | ASA: Gi1/1 outside sl0 203.0.113.2/29; Gi1/2 inside sl100 10.50.4.38/30; Gi1/3 dmz sl50 10.50.3.177/28; show nat: 3 auto-NAT policies (CAMPUS-INSIDE, PROXY-DMZ1 dynamic; WEB-DMZ1 static 203.0.113.5); show route: S* 0.0.0.0/0 via 203.0.113.1 (note: first attempt "show nat" typo then retyped) | screenshots/00h.png, screenshots/00h1.png, screenshots/00h2.png |
+| 0i | PASS | Logical view: AP/uplink triangles green on visible APs, wireless association lines (dotted) shown for laptops; only console % errors seen on load: EC-5-CANNOT_BUNDLE2 duplex mismatch Gi1/0/3 vs Gi1/0/4 on dist switches (see 0e). Bottom row of Bldg A APs partly off-screen | screenshots/00i.png |
+| W1 | PASS | BLDGA-F1-SW1: Fa0/19-21 trunking native 91 allowed 91,120; uplinks shown as Gig0/1,Gig0/2 trunking native 998 allowed 10,20,70,80,90-91,120 (no Po1 listed - consistent with 0e bundling failure) | screenshots/W1.png |
+| W2 | PASS | CORE-SW1 VLAN0120: "This bridge is the root" (priority 24696); Gi1/0/2,3,4,5 Desg FWD | screenshots/W2.png |
+| W3 | PASS | LT-A-F1-W01 Wireless0 DHCP: IPv4 10.50.1.0 mask 255.255.254.0 gw 10.50.0.1 DNS 10.50.2.202 (in 10.50.0.0/23; address is from upper half rather than 10.50.0.x - not 169.254) | screenshots/W3.png |
+| W4 | PASS | show ip dhcp binding on CORE-SW1 and CORE-SW2 (identical output): 5 Automatic bindings in 10.50.0.0/23 (10.50.1.0, 10.50.0.12, 10.50.1.4, 10.50.1.6, 10.50.1.7) with laptop MACs; note both cores list the same table (not split lower/upper half), and bindings are mostly 10.50.1.x | screenshots/W4.png, screenshots/W4a.png, screenshots/W4b.png |
+| IPS-check | PASS | IPS-RTR1 show running-config \| include ip ips after PT restart: ip ips name CAMPUS-IPS, ip ips config location flash:ipsdir, ip ips signature-category, 3x ip ips CAMPUS-IPS in present (no re-paste needed); boot log shows IPS engine built atomic-ip 3 signatures | screenshots/IPS-config-check.png |
 
-### Additional Observations
-- All APs advertise the same SSID.
-- Clients roaming between APs retain connectivity (same VLAN/SSID).
-- OSPF neighbor relationships established on backbone /30 links.
-- No overlapping subnets observed.
+## Why the intentional failures prove correct behavior
 
-*Add Packet Tracer screenshots or exported CLI outputs to the repository under /evidence or similar.*
+- **Test 8b**: every IOS device applies `access-class MGMT-ONLY in` on its VTY lines, so only IT-OPS (10.50.3.160/28) and the server-room KMS station (10.50.3.224/28) can open a management session. A CS lab PC being refused shows management access is limited to authorized networks.
+- **Test 11**: EDGE-RTR1 and ISP-RTR1 deliberately have a route to 10.50.0.0/16, so the packet does reach CAMPUS-FW1. It is dropped because the outside ACL (`OUTSIDE-IN`) permits only HTTP/HTTPS to WEB-DMZ1, and there is no static NAT for internal hosts. The firewall policy, not a missing route, is what protects the internal VLANs.
+- **Test 12**: `SANDBOX-IN` on BLDGA-DIST-SW1 VLAN 80 allows the sandbox to use DHCP, DNS, its own gateway and the Internet, and denies everything else in 10.50.0.0/16. A ping to the Administration printer and SSH to the core both failing shows the sandbox is separated from production and administrative systems.
+
+## Extra evidence to capture
+
+- `show ip ospf neighbor` and `show ip route ospf` on CORE-SW1 (adjacency with all three distribution switches + IPS-RTR1, default route learned as O*E2).
+- `show standby brief` on CORE-SW1/CORE-SW2 (Active/Standby for VLANs 99, 100, 120).
+- `show etherchannel summary` on each distribution switch.
+- `show nat detail` / `show xlate` and `show access-list` hit counts on CAMPUS-FW1 after tests 9-11.
+- `show ip ips all` / syslog on DNS-SRV1 showing IPS signature 2004 alerts from IPS-RTR1.
+- WLC Monitor page showing all 13 APs joined and wireless clients associated to CAMPUS-WIFI.
+
+## Result log
+
+- 2026-12-04, 9:30 to 10:21 PM PST: all checks and tests were run in advanced-networking-can-lab.pkt in Packet Tracer 9.0.1, and the file was saved after testing. Several first pings lost 1 or 2 replies while ARP and NAT entries were built (normal in PT); the result counts the run that completed.
+- 0e (EtherChannel) FAIL: on all three distribution switches PAgP did not bundle. Po2 members were suspended with %EC-5-CANNOT_BUNDLE2 (duplex mismatch, one member full and one half after loading) and Po1 had no members. The floor uplinks still work as two separate 802.1Q trunks, with rapid-PVST blocking one of them, so every test passed over that path, but without the link aggregation. Planned fix: set speed 1000 and duplex full on all bundle members on both ends, add switchport nonegotiate to the Port-channels, and re-add the channel-groups (campus/ETHERCHANNEL-PASTE.txt). The configs in configs/ and configs-running/ already include this fix.
+- 0g (IPS) FAIL as loaded: Packet Tracer 9.0.1 drops the ip ips lines when it opens a .pkt file. I pasted the IPS configuration on IPS-RTR1 from the CLI and saved. After PT was restarted from the saved file, the IPS lines were still there (IPS-check PASS), so the saved file contains the working IPS configuration.
+- W4 (wireless DHCP split scope): both cores showed the same binding table, and most leases came from the upper half (10.50.1.x) instead of CORE-SW1 leasing the lower half. In Packet Tracer both cores answered the same requests, so the split scope does not behave like real IOS. Wireless DHCP itself works (W3, test 4), and every lease is inside 10.50.0.0/23 with gateway 10.50.0.1.
+- Test 14 PARTIAL: the wired DHCP part was captured (PC-B-LABC-01 got 10.50.2.81 from the ENG pool, and BLDGB-DIST-SW1 shows the ENG and INFRA-B bindings, including the AP range). The LT-A-F1-W01 and CORE-SW1 screenshots for this test were not taken in time because Packet Tracer crashed twice. The same laptop's wireless DHCP lease (10.50.1.0/23, gateway 10.50.0.1) and the core bindings are shown in W3 and W4.
