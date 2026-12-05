@@ -56,7 +56,6 @@ interface range GigabitEthernet0/1 - 2
  switchport trunk allowed vlan 10,20,70,90,80,91,120
  switchport nonegotiate
  speed 1000
- duplex full
  channel-group 1 mode desirable
  no shutdown
 interface Port-channel1

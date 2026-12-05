@@ -11,7 +11,7 @@ Design, configuration and test documentation for a three-building college campus
 | `configs-running/` | The same configurations in the form loaded into the .pkt (interface ranges expanded, no exec commands; secrets redacted) |
 | `diagrams/` | Logical topology diagram (`logical-topology.png`, Graphviz source) |
 | `screenshots/` | Packet Tracer evidence for each test |
-| `*.pkt` | Final Packet Tracer file |
+| `advanced-networking-can-lab.pkt` | Final Packet Tracer 9.0.1 file (saved after the verification run) |
 
 ## Campus design
 
@@ -27,7 +27,7 @@ The network uses a **three-tier hierarchical design**:
 2. **Distribution:** one Catalyst 3650-24PS per building. It does inter-VLAN routing (SVIs) and DHCP for that building's VLANs, and connects by **fiber** to both core switches.
 3. **Core:** two Catalyst 3650-24PS (CORE-SW1/CORE-SW2) in the Building A MDF. They connect to each other and to every building over **fiber routed links**, so every building keeps connectivity if one core switch or one fiber fails.
 
-End devices in the .pkt are **representative** (1 to 2 per VLAN per location: lab PCs, office PCs, printers, and wireless laptops in each building and outdoors). Subnets are sized for the **full** endpoint counts in the specification plus growth. The real ~160 wired endpoints would use more, or 48-port, access switches on the same design.
+End devices in the .pkt are **representative** (1 to 2 per VLAN per location: lab PCs, office PCs, printers, and wireless laptops in each building and outdoors). Subnets are sized for the **full** endpoint counts in the specification plus growth. The real 158 wired endpoints (Building A 76, B 52, C 30) would use more, or 48-port, access switches on the same design.
 
 ## Major network devices
 
@@ -46,6 +46,8 @@ End devices in the .pkt are **representative** (1 to 2 per VLAN per location: la
 | Other server-room items | UPS-SRVRM1, KMS-ADMIN1 | Power Distribution Device labeled UPS; PC-PT labeled KMS admin access station |
 | DMZ | DMZ-SW1, WEB-DMZ1, PROXY-DMZ1 | 2960-24TT, Server-PT |
 | Simulated Internet | ISP-RTR1, INET-SW1, INET-SRV1, EXT-HOST1 | ISR4331, 2960-24TT, Server-PT, PC-PT |
+
+**Naming convention:** `<BUILDING>-<FLOOR or ROLE>-<DEVICE><NUMBER>`. Building switches start with BLDGA/BLDGB/BLDGC, then F1/F2 for the floor closet or DIST for distribution (for example BLDGB-F2-SW1). Shared devices are named by role (CORE-SW1, CAMPUS-FW1, EDGE-RTR1, IPS-RTR1, WLC-CORE1, SRVRM-SW1). APs are AP-<building>-F<floor>-<number> (AP-C-F1-02, AP-OUTDOOR-01), servers are <SERVICE>-SRV<number> (FILE-SRV1), and end devices are PC-, PR- (printer) or LT- (laptop) followed by building and room (PC-A-LABA-01, PR-B-ENG-01, LT-OUTDOOR-W01).
 
 Packet Tracer has no dedicated IDS/IPS appliance, NAS, UPS, proxy or KMS device. The closest device is used for each, and it is labeled with its intended function.
 
@@ -102,4 +104,10 @@ The DMZ is a separate firewall interface (security level 50) with its own switch
 - Each building has one distribution switch. Redundancy is provided at the core, on the dual fiber uplinks, and on the EtherChannel bundles, not with a second distribution switch.
 - IOS IPS on an ISR stands in for a dedicated IPS appliance, which Packet Tracer does not have.
 - The NAS, UPS, proxy and KMS station are labeled representations of those devices.
-- Packet Tracer 9.0.1 does not restore `ip ips` commands when it opens a .pkt file (the securityk9 license and `flash:ipsdir` do load). The IPS configuration on IPS-RTR1 was entered from its CLI; if it is missing after opening the file, paste it from `configs/IPS-RTR1.txt`.
+- Packet Tracer 9.0.1 dropped the `ip ips` commands the first time the generated file was opened (the securityk9 license and `flash:ipsdir` did load). I entered the IPS configuration on IPS-RTR1 from its CLI and saved; after a reload the commands were still there. If they are ever missing, paste them from `configs/IPS-RTR1.txt`.
+- On the first load the floor EtherChannels did not bundle (duplex mismatch between members), and the uplinks ran as separate trunks with spanning tree blocking one. Setting `speed 1000` on the members of both ends and bouncing the ports fixed it, and the saved file has all bundles up (see `verification.md`, check 0e). Packet Tracer rejected `duplex full` on these ports, so the configs set only the speed.
+- The wireless DHCP split scope between CORE-SW1 and CORE-SW2 does not behave like real IOS in Packet Tracer (both cores answered). Wireless clients still get correct leases in 10.50.0.0/23.
+
+## Testing summary
+
+All 15 required tests plus the 8b control test were run in the final file: 15 PASS and 1 PARTIAL (test 14, one screenshot missing). Results, observed output and screenshots are in `verification.md` and `screenshots/`.
