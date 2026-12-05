@@ -1,0 +1,11 @@
+# WLC-CORE1 - Cisco WLC-2504 (Building A server room). Configured through its web GUI in Packet Tracer
+# (browse from KMS-ADMIN1 to https://10.50.3.228). Settings:
+Port: GigabitEthernet1 -> SRVRM-SW1 Fa0/20 (802.1Q trunk, native VLAN 99)
+Management interface: IP 10.50.3.228  Mask 255.255.255.240  Gateway 10.50.3.225  VLAN 0 (untagged = native 99)
+Admin user: netadmin / <REDACTED>
+Dynamic interface: name WIRELESS  VLAN 120  IP 10.50.0.4  Mask 255.255.254.0  Gateway 10.50.0.1  Primary DHCP 10.50.0.2
+RADIUS authentication server: 10.50.2.203  port 1645  shared secret <REDACTED>  (Security > AAA > RADIUS > Authentication)
+WLAN: ID 1  Profile CAMPUS  SSID CAMPUS-WIFI  Status Enabled  Interface WIRELESS
+  Layer 2 security: WPA+WPA2 -> WPA2 policy, AES encryption, Auth Key Mgmt 802.1X (WPA2-Enterprise)
+  AAA servers tab: Authentication server 1 = 10.50.2.203
+APs: all 13 LAP-PT join via CAPWAP (they learn 10.50.3.228 from DHCP option 43 on their building pool).

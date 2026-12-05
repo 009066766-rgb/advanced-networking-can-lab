@@ -1,0 +1,159 @@
+! BLDGC-DIST-SW1 - Building C distribution / inter-VLAN routing (Catalyst 3650-24PS: install AC-POWER-SUPPLY + GLC-LH-SMD in Gi1/1/1-2)
+hostname BLDGC-DIST-SW1
+no ip domain-lookup
+ip domain-name campus.internal
+service password-encryption
+enable secret <REDACTED>
+username netadmin privilege 15 secret <REDACTED>
+banner motd ^CAuthorized access only. All activity is monitored and logged.^C
+!
+! ---- Management-plane ACL: only IT-OPS (10.50.3.160/28) and INFRA-CORE/KMS (10.50.3.224/28) may SSH in
+ip access-list standard MGMT-ONLY
+ permit 10.50.3.160 0.0.0.15
+ permit 10.50.3.224 0.0.0.15
+ deny any
+!
+! RSA keys for SSH (PT accepts the one-line form; if prompted, answer 1024)
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+!
+line con 0
+ password <REDACTED>
+ login
+ exec-timeout 10 0
+ logging synchronous
+line vty 0 15
+ access-class MGMT-ONLY in
+ login local
+ transport input ssh
+ exec-timeout 10 0
+
+ip routing
+!
+vlan 50
+ name HUMANITIES
+vlan 60
+ name ARTS-COMM
+vlan 93
+ name INFRA-C
+vlan 120
+ name WIRELESS
+vlan 998
+ name NATIVE-UNUSED
+vlan 999
+ name PARKING-UNUSED
+spanning-tree mode rapid-pvst
+spanning-tree vlan 50,60,93 root primary
+!
+interface range GigabitEthernet1/0/1 - 2
+ description Downlink EtherChannel Po1 to BLDGC-F1-SW1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 50,60,93,120
+ switchport nonegotiate
+ channel-group 1 mode desirable
+ no shutdown
+interface Port-channel1
+ description Po1 to BLDGC-F1-SW1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 50,60,93,120
+ no shutdown
+interface range GigabitEthernet1/0/3 - 4
+ description Downlink EtherChannel Po2 to BLDGC-F2-SW1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 50,60,93,120
+ switchport nonegotiate
+ channel-group 2 mode desirable
+ no shutdown
+interface Port-channel2
+ description Po2 to BLDGC-F2-SW1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 50,60,93,120
+ no shutdown
+interface range GigabitEthernet1/0/5 - 22
+ description unused
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+!
+interface GigabitEthernet1/0/23
+ description L2 wireless VLAN 120 trunk to CORE-SW1 Gi1/0/5 (gateway = core HSRP)
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 120
+ switchport nonegotiate
+ no shutdown
+interface GigabitEthernet1/0/24
+ description L2 wireless VLAN 120 trunk to CORE-SW2 Gi1/0/5 (gateway = core HSRP)
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 120
+ switchport nonegotiate
+ no shutdown
+!
+interface GigabitEthernet1/1/1
+ description FIBER routed uplink to CORE-SW1 Gi1/1/3 (10.50.4.20/30)
+ no switchport
+ ip address 10.50.4.22 255.255.255.252
+ no shutdown
+interface GigabitEthernet1/1/2
+ description FIBER routed uplink to CORE-SW2 Gi1/1/3 (10.50.4.24/30)
+ no switchport
+ ip address 10.50.4.26 255.255.255.252
+ no shutdown
+interface range GigabitEthernet1/1/3 - 4
+ shutdown
+!
+interface Vlan50
+ description HUMANITIES gateway
+ ip address 10.50.3.33 255.255.255.224
+ no shutdown
+interface Vlan60
+ description ARTS-COMM gateway
+ ip address 10.50.3.97 255.255.255.224
+ no shutdown
+interface Vlan93
+ description INFRA-C gateway
+ ip address 10.50.3.209 255.255.255.240
+ no shutdown
+!
+! ---- DHCP (local pools; low addresses excluded for gateway, printers and static infrastructure)
+ip dhcp excluded-address 10.50.3.33 10.50.3.42
+ip dhcp pool HUMANITIES
+ network 10.50.3.32 255.255.255.224
+ default-router 10.50.3.33
+ dns-server 10.50.2.202
+ domain-name campus.internal
+ip dhcp excluded-address 10.50.3.97 10.50.3.106
+ip dhcp pool ARTS-COMM
+ network 10.50.3.96 255.255.255.224
+ default-router 10.50.3.97
+ dns-server 10.50.2.202
+ domain-name campus.internal
+ip dhcp excluded-address 10.50.3.209 10.50.3.213
+ip dhcp pool INFRA-C
+ network 10.50.3.208 255.255.255.240
+ default-router 10.50.3.209
+ dns-server 10.50.2.202
+ domain-name campus.internal
+ option 43 ip 10.50.3.228
+!
+router ospf 1
+ router-id 3.3.3.3
+ auto-cost reference-bandwidth 10000
+ passive-interface default
+ no passive-interface GigabitEthernet1/1/1
+ no passive-interface GigabitEthernet1/1/2
+ network 10.50.0.0 0.0.255.255 area 0
+!
+logging host 10.50.2.202
+end

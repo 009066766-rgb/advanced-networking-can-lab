@@ -1,0 +1,103 @@
+! BLDGB-F2-SW1 - Building B, Floor 2 switch closet (access layer, Catalyst 3560-24PS used as L2 PoE access switch)
+hostname BLDGB-F2-SW1
+no ip domain-lookup
+ip domain-name campus.internal
+service password-encryption
+enable secret <REDACTED>
+username netadmin privilege 15 secret <REDACTED>
+banner motd ^CAuthorized access only. All activity is monitored and logged.^C
+!
+! ---- Management-plane ACL: only IT-OPS (10.50.3.160/28) and INFRA-CORE/KMS (10.50.3.224/28) may SSH in
+ip access-list standard MGMT-ONLY
+ permit 10.50.3.160 0.0.0.15
+ permit 10.50.3.224 0.0.0.15
+ deny any
+!
+! RSA keys for SSH (PT accepts the one-line form; if prompted, answer 1024)
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+!
+line con 0
+ password <REDACTED>
+ login
+ exec-timeout 10 0
+ logging synchronous
+line vty 0 15
+ access-class MGMT-ONLY in
+ login local
+ transport input ssh
+ exec-timeout 10 0
+
+vlan 30
+ name ENGINEERING
+vlan 40
+ name MATH-SCIENCE
+vlan 92
+ name INFRA-B
+vlan 120
+ name WIRELESS
+vlan 998
+ name NATIVE-UNUSED
+vlan 999
+ name PARKING-UNUSED
+spanning-tree mode rapid-pvst
+!
+interface range GigabitEthernet0/1 - 2
+ description Uplink EtherChannel Po1 to BLDGB-DIST-SW1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 30,40,92,120
+ switchport nonegotiate
+ channel-group 1 mode desirable
+ no shutdown
+interface Port-channel1
+ description Po1 to BLDGB-DIST-SW1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 30,40,92,120
+ no shutdown
+!
+interface range Fa0/1 - 8
+ description Engineering offices
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface range Fa0/9 - 16
+ description Math & Science offices
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface range Fa0/17 - 18
+ description unused - parked
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface range Fa0/19 - 20
+ description LAPs (trunk: native 92 AP mgmt, 120 wireless clients)
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 92
+ switchport trunk allowed vlan 92,120
+ switchport nonegotiate
+ spanning-tree portfast trunk
+ no shutdown
+interface range Fa0/21 - 24
+ description unused - parked
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+!
+interface Vlan92
+ description Management SVI (INFRA-B)
+ ip address 10.50.3.195 255.255.255.240
+ no shutdown
+interface Vlan1
+ shutdown
+ip default-gateway 10.50.3.193
+end

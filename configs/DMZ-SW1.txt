@@ -1,0 +1,58 @@
+! DMZ-SW1 - DMZ switch behind CAMPUS-FW1 dmz interface (Catalyst 2960-24TT)
+hostname DMZ-SW1
+no ip domain-lookup
+ip domain-name campus.internal
+service password-encryption
+enable secret <REDACTED>
+username netadmin privilege 15 secret <REDACTED>
+banner motd ^CAuthorized access only. All activity is monitored and logged.^C
+!
+! ---- Management-plane ACL: only IT-OPS (10.50.3.160/28) and INFRA-CORE/KMS (10.50.3.224/28) may SSH in
+ip access-list standard MGMT-ONLY
+ permit 10.50.3.160 0.0.0.15
+ permit 10.50.3.224 0.0.0.15
+ deny any
+!
+! RSA keys for SSH (PT accepts the one-line form; if prompted, answer 1024)
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+!
+line con 0
+ password <REDACTED>
+ login
+ exec-timeout 10 0
+ logging synchronous
+line vty 0 15
+ access-class MGMT-ONLY in
+ login local
+ transport input ssh
+ exec-timeout 10 0
+
+vlan 110
+ name DMZ
+vlan 999
+ name PARKING-UNUSED
+spanning-tree mode rapid-pvst
+interface GigabitEthernet0/1
+ description To CAMPUS-FW1 G1/3 (dmz)
+ switchport mode access
+ switchport access vlan 110
+ no shutdown
+interface range FastEthernet0/1 - 2
+ description WEB-DMZ1 / PROXY-DMZ1
+ switchport mode access
+ switchport access vlan 110
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface range FastEthernet0/3 - 24 , GigabitEthernet0/2
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface Vlan110
+ ip address 10.50.3.180 255.255.255.240
+ no shutdown
+interface Vlan1
+ shutdown
+ip default-gateway 10.50.3.177
+end

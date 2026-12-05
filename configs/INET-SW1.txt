@@ -1,0 +1,4 @@
+! INET-SW1 - simulated Internet LAN switch (ISP side, not campus-managed)
+hostname INET-SW1
+no ip domain-lookup
+end

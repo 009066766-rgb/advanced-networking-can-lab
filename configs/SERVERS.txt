@@ -1,0 +1,55 @@
+# Server settings sheets (Desktop > IP Configuration static; Services tab as listed). DNS server for all = 10.50.2.202
+
+## APP-SRV1 (Server-PT) - Application server 1
+IP 10.50.2.196  Mask 255.255.255.224  Gateway 10.50.2.193  DNS 10.50.2.202
+Services: HTTP/HTTPS on (internal app portal 'app1')
+
+## APP-SRV2 (Server-PT) - Application server 2
+IP 10.50.2.197  Mask 255.255.255.224  Gateway 10.50.2.193  DNS 10.50.2.202
+Services: HTTP/HTTPS on ('app2')
+
+## FILE-SRV1 (Server-PT) - Primary file server
+IP 10.50.2.198  Mask 255.255.255.224  Gateway 10.50.2.193  DNS 10.50.2.202
+Services: FTP on (file shares)
+
+## BACKUP-SRV1 (Server-PT) - Backup file server
+IP 10.50.2.199  Mask 255.255.255.224  Gateway 10.50.2.193  DNS 10.50.2.202
+Services: FTP on (backup target)
+
+## PRINT-SRV1 (Server-PT) - Print server
+IP 10.50.2.200  Mask 255.255.255.224  Gateway 10.50.2.193  DNS 10.50.2.202
+Services: HTTP on (print portal); printers are on department VLANs
+
+## NAS-SRV1 (Server-PT) - NAS (Network Attached Storage), labeled
+IP 10.50.2.201  Mask 255.255.255.224  Gateway 10.50.2.193  DNS 10.50.2.202
+Services: FTP on (storage)
+
+## DNS-SRV1 (Server-PT) - Internal DNS + Syslog + NTP
+IP 10.50.2.202  Mask 255.255.255.224  Gateway 10.50.2.193  DNS 10.50.2.202
+Services: DNS on; Syslog on; NTP on
+
+## AAA-SRV1 (Server-PT) - AAA / RADIUS for WPA2-Enterprise
+IP 10.50.2.203  Mask 255.255.255.224  Gateway 10.50.2.193  DNS 10.50.2.202
+Services: AAA on: client WLC-CORE1 10.50.3.228 type Radius key <REDACTED>; users wifi-staff/<REDACTED>, wifi-student/<REDACTED>
+
+## WEB-DMZ1 (Server-PT) - Public HTML web server (DMZ)
+IP 10.50.3.178  Mask 255.255.255.240  Gateway 10.50.3.177  DNS 192.0.2.80 (Internet DNS; DMZ may not initiate to campus)
+Services: HTTP/HTTPS on; index.html 'Campus public site'; public IP 203.0.113.5
+
+## PROXY-DMZ1 (Server-PT) - Proxy server (DMZ), labeled
+IP 10.50.3.179  Mask 255.255.255.240  Gateway 10.50.3.177  DNS 192.0.2.80 (Internet DNS; DMZ may not initiate to campus)
+Services: HTTP on (proxy role represented; PT has no proxy service)
+
+## DNS-SRV1 records (Services > DNS, all type A)
+app1.campus.internal -> 10.50.2.196
+app2.campus.internal -> 10.50.2.197
+files.campus.internal -> 10.50.2.198
+backup.campus.internal -> 10.50.2.199
+print.campus.internal -> 10.50.2.200
+nas.campus.internal -> 10.50.2.201
+www.campus.test -> 10.50.3.178
+proxy.campus.internal -> 10.50.3.179
+inet.example.test -> 192.0.2.80
+
+## INET-SRV1 (Server-PT, simulated Internet) IP 192.0.2.80 Mask 255.255.255.0 Gateway 192.0.2.1
+Services: HTTP on ('You reached the simulated Internet'); DNS on with: www.campus.test -> 203.0.113.5, inet.example.test -> 192.0.2.80

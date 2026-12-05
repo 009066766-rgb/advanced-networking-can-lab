@@ -1,0 +1,46 @@
+! EDGE-RTR1 - campus Internet edge router (Cisco ISR4331), outside the firewall
+hostname EDGE-RTR1
+no ip domain-lookup
+ip domain-name campus.internal
+service password-encryption
+enable secret <REDACTED>
+username netadmin privilege 15 secret <REDACTED>
+banner motd ^CAuthorized access only. All activity is monitored and logged.^C
+!
+! ---- Management-plane ACL: only IT-OPS (10.50.3.160/28) and INFRA-CORE/KMS (10.50.3.224/28) may SSH in
+ip access-list standard MGMT-ONLY
+ permit 10.50.3.160 0.0.0.15
+ permit 10.50.3.224 0.0.0.15
+ deny any
+!
+! RSA keys for SSH (PT accepts the one-line form; if prompted, answer 1024)
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+!
+line con 0
+ password <REDACTED>
+ login
+ exec-timeout 10 0
+ logging synchronous
+line vty 0 4
+ access-class MGMT-ONLY in
+ login local
+ transport input ssh
+ exec-timeout 10 0
+!
+interface GigabitEthernet0/0/0
+ description To CAMPUS-FW1 G1/1 (outside)
+ ip address 203.0.113.1 255.255.255.248
+ no shutdown
+interface GigabitEthernet0/0/1
+ description Internet uplink to ISP-RTR1 G0/0/0
+ ip address 198.51.100.2 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/0/2
+ shutdown
+!
+ip route 0.0.0.0 0.0.0.0 198.51.100.1
+! Deliberate: route the private campus block to the firewall so the "Internet -> internal" test (test 11)
+! is stopped by CAMPUS-FW1 policy, not merely by missing routes.
+ip route 10.50.0.0 255.255.0.0 203.0.113.2
+end

@@ -1,0 +1,87 @@
+! SRVRM-SW1 - Building A server room access switch (Catalyst 2960-24TT)
+hostname SRVRM-SW1
+no ip domain-lookup
+ip domain-name campus.internal
+service password-encryption
+enable secret <REDACTED>
+username netadmin privilege 15 secret <REDACTED>
+banner motd ^CAuthorized access only. All activity is monitored and logged.^C
+!
+! ---- Management-plane ACL: only IT-OPS (10.50.3.160/28) and INFRA-CORE/KMS (10.50.3.224/28) may SSH in
+ip access-list standard MGMT-ONLY
+ permit 10.50.3.160 0.0.0.15
+ permit 10.50.3.224 0.0.0.15
+ deny any
+!
+! RSA keys for SSH (PT accepts the one-line form; if prompted, answer 1024)
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+!
+line con 0
+ password <REDACTED>
+ login
+ exec-timeout 10 0
+ logging synchronous
+line vty 0 15
+ access-class MGMT-ONLY in
+ login local
+ transport input ssh
+ exec-timeout 10 0
+
+vlan 99
+ name INFRA-CORE
+vlan 100
+ name SERVERS
+vlan 120
+ name WIRELESS
+vlan 998
+ name NATIVE-UNUSED
+vlan 999
+ name PARKING-UNUSED
+spanning-tree mode rapid-pvst
+!
+interface GigabitEthernet0/1
+ description Trunk to CORE-SW1 Gi1/0/2
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 99,100,120
+ switchport nonegotiate
+ no shutdown
+interface GigabitEthernet0/2
+ description Trunk to CORE-SW2 Gi1/0/2
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 99,100,120
+ switchport nonegotiate
+ no shutdown
+interface range FastEthernet0/1 - 8
+ description Servers (APP1,APP2,FILE,BACKUP,PRINT,NAS,DNS,AAA)
+ switchport mode access
+ switchport access vlan 100
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface FastEthernet0/20
+ description WLC-CORE1 Gi1 (mgmt untagged/native VLAN 99, wireless VLAN 120 tagged)
+ switchport mode trunk
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 99,120
+ no shutdown
+interface FastEthernet0/21
+ description KMS-ADMIN1 administrative access station
+ switchport mode access
+ switchport access vlan 99
+ spanning-tree portfast
+ no shutdown
+interface range FastEthernet0/9 - 19 , FastEthernet0/22 - 24
+ description unused
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface Vlan99
+ ip address 10.50.3.229 255.255.255.240
+ no shutdown
+interface Vlan1
+ shutdown
+ip default-gateway 10.50.3.225
+end
