@@ -1,0 +1,89 @@
+graph CAN {
+newrank=true; rankdir=TB; splines=true; nodesep=0.25; ranksep=0.6; node [shape=box, style="rounded,filled", fillcolor=white, fontsize=9, fontname=Helvetica];
+label="Campus Area Network - logical topology (orange = fiber backbone, dashed = copper switch/router, gray = copper access)"; fontsize=12;
+subgraph cluster_0 { label="Building A - Floor 1"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"BLDGA-DIST-SW1" [label="BLDGA-DIST-SW1\n3650-24PS\n10.50.4.6/30"];
+"BLDGA-F1-SW1" [label="BLDGA-F1-SW1\n3560-24PS\n10.50.3.66/27"];
+"EP_BLDGA-F1-SW1" [label="PC-A-LABA-01\nPC-A-LABB-01\nPC-A-ADM-01\nPR-A-ADM-01\nAP-A-F1-01\nAP-A-F1-02\nAP-OUTDOOR-01", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+subgraph cluster_1 { label="Building A - Floor 2"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"BLDGA-F2-SW1" [label="BLDGA-F2-SW1\n3560-24PS\n10.50.3.67/27"];
+"EP_BLDGA-F2-SW1" [label="PC-A-CS-OFF01\nPR-A-CS-01\nPC-A-BUS-OFF01\nPC-A-IT-01\nPC-A-SBX-01\nAP-A-F2-01\nAP-A-F2-02", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+subgraph cluster_2 { label="Building A - Server room / MDF / Internet edge"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"CORE-SW1" [label="CORE-SW1\n3650-24PS\n10.50.4.1/30"];
+"CORE-SW2" [label="CORE-SW2\n3650-24PS\n10.50.4.2/30"];
+"SRVRM-SW1" [label="SRVRM-SW1\n2960-24TT\n10.50.3.229/28"];
+"WLC-CORE1" [label="WLC-CORE1\nWLC-2504\n10.50.3.228/28"];
+"IPS-RTR1" [label="IPS-RTR1\n2911\n10.50.4.30/30"];
+"CAMPUS-FW1" [label="CAMPUS-FW1\n5506-X\n203.0.113.2/29"];
+"EDGE-RTR1" [label="EDGE-RTR1\nISR4331\n203.0.113.1/29"];
+"EP_SRVRM-SW1" [label="APP-SRV1\nAPP-SRV2\nFILE-SRV1\nBACKUP-SRV1\nPRINT-SRV1\nNAS-SRV1\nDNS-SRV1\nAAA-SRV1\nKMS-ADMIN1", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+subgraph cluster_3 { label="Building B - Floor 1"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"BLDGB-DIST-SW1" [label="BLDGB-DIST-SW1\n3650-24PS\n10.50.4.14/30"];
+"BLDGB-F1-SW1" [label="BLDGB-F1-SW1\n3560-24PS\n10.50.3.194/28"];
+"EP_BLDGB-F1-SW1" [label="PC-B-LABC-01\nPC-B-MATH-01\nAP-B-F1-01\nAP-B-F1-02", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+subgraph cluster_4 { label="Building B - Floor 2"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"BLDGB-F2-SW1" [label="BLDGB-F2-SW1\n3560-24PS\n10.50.3.195/28"];
+"EP_BLDGB-F2-SW1" [label="PC-B-ENG-OFF01\nPR-B-ENG-01\nPC-B-MATH-OFF01\nAP-B-F2-01\nAP-B-F2-02", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+subgraph cluster_5 { label="Building C - Floor 1"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"BLDGC-DIST-SW1" [label="BLDGC-DIST-SW1\n3650-24PS\n10.50.4.22/30"];
+"BLDGC-F1-SW1" [label="BLDGC-F1-SW1\n3560-24PS\n10.50.3.210/28"];
+"EP_BLDGC-F1-SW1" [label="PC-C-HUM-01\nPC-C-ARTS-01\nAP-C-F1-01\nAP-C-F1-02", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+subgraph cluster_6 { label="Building C - Floor 2"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"BLDGC-F2-SW1" [label="BLDGC-F2-SW1\n3560-24PS\n10.50.3.211/28"];
+"EP_BLDGC-F2-SW1" [label="PC-C-HUM-OFF01\nPR-C-HUM-01\nPC-C-ARTS-OFF01\nAP-C-F2-01\nAP-C-F2-02", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+subgraph cluster_7 { label="DMZ"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"DMZ-SW1" [label="DMZ-SW1\n2960-24TT\n10.50.3.180/28"];
+"EP_DMZ-SW1" [label="WEB-DMZ1\nPROXY-DMZ1", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+subgraph cluster_8 { label="Internet / ISP"; style=filled; fillcolor="#eef3fb"; fontsize=11;
+"ISP-RTR1" [label="ISP-RTR1\nISR4331\n198.51.100.1/30"];
+"INET-SW1" [label="INET-SW1\n2960-24TT\n"];
+"EP_INET-SW1" [label="EXT-HOST1\nINET-SRV1", shape=note, fillcolor="#fffbe6", fontsize=8];
+}
+"BLDGA-F1-SW1" -- "BLDGA-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGA-F1-SW1" -- "BLDGA-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGA-F2-SW1" -- "BLDGA-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGA-F2-SW1" -- "BLDGA-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGB-F1-SW1" -- "BLDGB-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGB-F1-SW1" -- "BLDGB-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGB-F2-SW1" -- "BLDGB-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGB-F2-SW1" -- "BLDGB-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGC-F1-SW1" -- "BLDGC-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGC-F1-SW1" -- "BLDGC-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGC-F2-SW1" -- "BLDGC-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"BLDGC-F2-SW1" -- "BLDGC-DIST-SW1" [color="gray30", style=dashed, fontsize=7];
+"CORE-SW1" -- "CORE-SW2" [color="darkorange", penwidth=2.5, fontsize=7];
+"CORE-SW1" -- "BLDGA-DIST-SW1" [color="darkorange", penwidth=2.5, fontsize=7];
+"CORE-SW2" -- "BLDGA-DIST-SW1" [color="darkorange", penwidth=2.5, fontsize=7];
+"CORE-SW1" -- "BLDGB-DIST-SW1" [color="darkorange", penwidth=2.5, fontsize=7];
+"CORE-SW2" -- "BLDGB-DIST-SW1" [color="darkorange", penwidth=2.5, fontsize=7];
+"CORE-SW1" -- "BLDGC-DIST-SW1" [color="darkorange", penwidth=2.5, fontsize=7];
+"CORE-SW2" -- "BLDGC-DIST-SW1" [color="darkorange", penwidth=2.5, fontsize=7];
+"CORE-SW1" -- "IPS-RTR1" [color="gray50", fontsize=7];
+"CORE-SW2" -- "IPS-RTR1" [color="gray50", fontsize=7];
+"IPS-RTR1" -- "CAMPUS-FW1" [color="gray30", style=dashed, fontsize=7];
+"SRVRM-SW1" -- "CORE-SW1" [color="gray30", style=dashed, fontsize=7];
+"SRVRM-SW1" -- "CORE-SW2" [color="gray30", style=dashed, fontsize=7];
+"WLC-CORE1" -- "SRVRM-SW1" [color="gray50", fontsize=7];
+"CAMPUS-FW1" -- "DMZ-SW1" [color="gray50", fontsize=7];
+"EDGE-RTR1" -- "CAMPUS-FW1" [color="gray30", style=dashed, fontsize=7];
+"EDGE-RTR1" -- "ISP-RTR1" [color="gray30", style=dashed, fontsize=7];
+"ISP-RTR1" -- "INET-SW1" [color="gray50", fontsize=7];
+"SRVRM-SW1" -- "EP_SRVRM-SW1" [color="gray50", fontsize=7];
+"DMZ-SW1" -- "EP_DMZ-SW1" [color="gray50", fontsize=7];
+"INET-SW1" -- "EP_INET-SW1" [color="gray50", fontsize=7];
+"BLDGA-F1-SW1" -- "EP_BLDGA-F1-SW1" [color="gray50", fontsize=7];
+"BLDGA-F2-SW1" -- "EP_BLDGA-F2-SW1" [color="gray50", fontsize=7];
+"BLDGB-F1-SW1" -- "EP_BLDGB-F1-SW1" [color="gray50", fontsize=7];
+"BLDGB-F2-SW1" -- "EP_BLDGB-F2-SW1" [color="gray50", fontsize=7];
+"BLDGC-F1-SW1" -- "EP_BLDGC-F1-SW1" [color="gray50", fontsize=7];
+"BLDGC-F2-SW1" -- "EP_BLDGC-F2-SW1" [color="gray50", fontsize=7];
+"WLAN" [label="SSID CAMPUS-WIFI (WPA2-Enterprise)\nLT-A-F1-W01, LT-A-F2-W01, LT-B-F1-W01,\nLT-C-F2-W01, LT-OUTDOOR-W01\nCAPWAP-tunneled to WLC-CORE1", shape=ellipse, fillcolor="#e8f7e8"]; "WLAN" -- "WLC-CORE1" [style=dotted];
+}
