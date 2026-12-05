@@ -1,0 +1,14 @@
+# Never commit lab secrets or decoded Packet Tracer XML (it contains real passwords)
+private-configs/
+LAB-SECRETS.json
+*.xml
+*_last-build*
+# Editor / OS clutter
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+__pycache__/
+# Packet Tracer autosave/backup files
+*.pkt.bak
+*~

@@ -1,51 +1,105 @@
-# Advanced Networking Lab: Campus Area Network (CAN) Design
-## Project Overview
+# Advanced Networking - Campus Area Network (CAN) Lab
 
-This repository contains the complete design, documentation, and configuration for a multi-building Campus Area Network (CAN) serving three two-story academic buildings and an outdoor common area.
+Design, configuration and test documentation for a three-building college campus network with an outdoor common area, built in **Cisco Packet Tracer 9.0.1**. GitHub Copilot was used as a design aid (see `copilot-design-log.md`). Every subnet, command and recommendation was checked by hand before it was accepted.
 
-### Campus Design Summary
-- **Buildings**: A (Central Admin/IT), B (Science/Engineering), C (Humanities/Communication)
-- **Hierarchical Design**: Access (floor switches) → Distribution (building aggregation) → Core (campus backbone in Building A)
-- **Routing**: OSPF for campus backbone and inter-VLAN routing
-- **Addressing**: 10.50.0.0/16 with VLSM/CIDR
-- **Wireless**: Single SSID (CampusWiFi) with WPA2-PSK, APs on both floors + outdoor
-- **Security**: Hardware firewall (ASA), DMZ, ACLs, IDS/IPS
-- **Internet**: NAT/PAT via edge firewall to simulated ISP
+| File | Contents |
+|---|---|
+| `ip-addressing.md` | VLSM plan for 10.50.0.0/16: addressing table, per-subnet calculations, static assignments |
+| `verification.md` | The 15 required connectivity/security tests, with expected results and evidence |
+| `copilot-design-log.md` | Documented GitHub Copilot interactions (prompt, recommendation, decision, reason) |
+| `configs/` | Per-device configurations as CLI paste-in scripts (passwords shown as `<REDACTED>`), plus WLC, server and endpoint settings sheets |
+| `configs-running/` | The same configurations in the form loaded into the .pkt (interface ranges expanded, no exec commands; secrets redacted) |
+| `diagrams/` | Logical topology diagram (`logical-topology.png`, Graphviz source) |
+| `screenshots/` | Packet Tracer evidence for each test |
+| `*.pkt` | Final Packet Tracer file |
 
-### Major Network Devices
-- Core multilayer switch (Building A server room)
-- Building distribution multilayer switches
-- Access switches in each floor switch closet
-- Cisco ASA firewall (Internet edge + DMZ)
-- Servers: Application (x2), File (primary + backup), Print, NAS
-- Wireless Access Points
-- IDS/IPS, UPS, KMS (labeled equivalents)
+## Campus design
 
-### VLAN Strategy
-Departmental VLANs plus dedicated networks for Servers, Wireless, Management, DMZ, and IT Sandbox.
+The campus has three academic buildings around an outdoor common area. Each building has two floors and a switch closet on each floor:
 
-### Addressing Strategy
-VLSM based on host requirements + growth. See `ip-addressing.md` for full calculations and table.
+- **Building A (Central Administration & Technology):** Computer Science, Business, Administration, the IT department, the IT Sandbox, and the campus **server room / MDF**.
+- **Building B (Science & Engineering):** Engineering, Mathematics & Science.
+- **Building C (Humanities & Communication):** Humanities, Arts & Communication.
 
-### Routing Protocol
-OSPF (single area or multi-area as implemented) on routed links and SVIs.
+The network uses a **three-tier hierarchical design**:
 
-### Wireless Design
-Common SSID across all buildings and outdoor area. APs connected to access switches.
+1. **Access:** one Catalyst 3560-24PS in every floor closet (6 total). PoE powers the lightweight APs. Each switch has a 2-link PAgP (`desirable`/`desirable`) EtherChannel trunk up to its building distribution switch. PAgP was chosen over LACP because Packet Tracer 9.0.1 brought PAgP and static channels up reliably in testing while an LACP bundle stayed suspended; every device is Cisco, so the Cisco-proprietary protocol costs nothing here.
+2. **Distribution:** one Catalyst 3650-24PS per building. It does inter-VLAN routing (SVIs) and DHCP for that building's VLANs, and connects by **fiber** to both core switches.
+3. **Core:** two Catalyst 3650-24PS (CORE-SW1/CORE-SW2) in the Building A MDF. They connect to each other and to every building over **fiber routed links**, so every building keeps connectivity if one core switch or one fiber fails.
 
-### Internet Connection
-Simulated ISP router → Firewall outside interface. PAT for internal clients. Public web server in DMZ reachable via static NAT/port forward.
+End devices in the .pkt are **representative** (1 to 2 per VLAN per location: lab PCs, office PCs, printers, and wireless laptops in each building and outdoors). Subnets are sized for the **full** endpoint counts in the specification plus growth. The real ~160 wired endpoints would use more, or 48-port, access switches on the same design.
 
-### DMZ Design
-Firewall zones: Outside (Internet), DMZ (public services), Inside (campus).
+## Major network devices
 
-### Security Strategy
-- Firewall rules restrict Internet → Internal
-- ACLs limit IT Sandbox and management access
-- IDS/IPS positioned on key traffic paths
-- Strong wireless security
+| Role | Hostname(s) | Packet Tracer model |
+|---|---|---|
+| Core | CORE-SW1, CORE-SW2 | 3650-24PS (+AC-POWER-SUPPLY, GLC-LH-SMD fiber SFPs) |
+| Distribution | BLDGA-DIST-SW1, BLDGB-DIST-SW1, BLDGC-DIST-SW1 | 3650-24PS |
+| Access (per floor) | BLDGA-F1-SW1 ... BLDGC-F2-SW1 | 3560-24PS (PoE) |
+| Server room switch | SRVRM-SW1 | 2960-24TT |
+| Wireless LAN controller | WLC-CORE1 | WLC-2504 |
+| Access points | AP-A-F1-01 ... AP-C-F2-02, AP-OUTDOOR-01 (13) | LAP-PT |
+| Hardware IDS/IPS | IPS-RTR1 | 2911 running IOS IPS (labeled "Hardware IDS/IPS") |
+| Hardware firewall | CAMPUS-FW1 | ASA 5506-X |
+| Internet edge | EDGE-RTR1 | ISR4331 |
+| Servers | APP-SRV1, APP-SRV2, FILE-SRV1, BACKUP-SRV1, PRINT-SRV1, NAS-SRV1, DNS-SRV1, AAA-SRV1 | Server-PT (NAS labeled) |
+| Other server-room items | UPS-SRVRM1, KMS-ADMIN1 | Power Distribution Device labeled UPS; PC-PT labeled KMS admin access station |
+| DMZ | DMZ-SW1, WEB-DMZ1, PROXY-DMZ1 | 2960-24TT, Server-PT |
+| Simulated Internet | ISP-RTR1, INET-SW1, INET-SRV1, EXT-HOST1 | ISR4331, 2960-24TT, Server-PT, PC-PT |
 
-See other files for details:
-- `ip-addressing.md`
-- `copilot-design-log.md`
-- `verification.md`
+Packet Tracer has no dedicated IDS/IPS appliance, NAS, UPS, proxy or KMS device. The closest device is used for each, and it is labeled with its intended function.
+
+## VLAN strategy
+
+| VLAN | Name | Where it is routed |
+|---|---|---|
+| 10 / 20 | Computer Science / Business | BLDGA-DIST-SW1 |
+| 70 / 90 / 80 | Administration / IT-Ops / IT Sandbox | BLDGA-DIST-SW1 |
+| 30 / 40 | Engineering / Math & Science | BLDGB-DIST-SW1 |
+| 50 / 60 | Humanities / Arts & Communication | BLDGC-DIST-SW1 |
+| 91 / 92 / 93 | Per-building infrastructure (access-switch management + APs) | each distribution switch |
+| 99 | INFRA-CORE (WLC, server-room switch, KMS station) | core (HSRP) |
+| 100 | Servers | core (HSRP) |
+| 120 | Wireless clients (campus-wide) | core (HSRP), anchored at the WLC |
+| 110 | DMZ | CAMPUS-FW1 dmz interface |
+| 998 / 999 | Unused native VLAN / parked unused ports | none |
+
+Department VLANs stay inside their own building, so each building is its own Layer-2 domain and only routed links cross between buildings. Unused ports are shut down in VLAN 999, and trunks use an unused native VLAN (998) with an explicit allowed-VLAN list. Access ports use PortFast + BPDU Guard, and spanning tree is Rapid-PVST+.
+
+## Addressing strategy
+
+The campus block **10.50.0.0/16** is divided with **VLSM, largest subnet first**. The wireless network is a /23, the larger departments /26, the smaller departments and servers /27, and IT-Ops, DMZ and infrastructure /28. Routed links are /30. Each prefix is sized from host count + growth (50% for user VLANs, 100% for servers/DMZ/infrastructure) + gateway addresses. The first usable address is always the gateway. The low block of each subnet is excluded from DHCP for gateways, printers and static devices. Only 10.50.0.0-10.50.4.39 is used, which leaves the rest of the /16 for expansion. Full table and calculations: `ip-addressing.md`.
+
+DHCP: each distribution switch serves its own building's pools, with `ip dhcp excluded-address` ranges. The core pair serves the wireless pool as a split scope. AP pools include `option 43` so lightweight APs find the WLC across Layer 3. Infrastructure, servers, printers and firewall interfaces are static.
+
+## Routing protocol
+
+**Single-area OSPF (area 0)** runs on all Layer-3 switches and on IPS-RTR1. `passive-interface default` is set, and only the routed uplinks form adjacencies. The reference bandwidth is 10 Gb/s so link costs stay meaningful. Each distribution switch has two equal-cost fiber paths, one to each core switch. IPS-RTR1 has a static default route to CAMPUS-FW1 and advertises it into OSPF with `default-information originate`. CAMPUS-FW1 uses a static route back to 10.50.0.0/16. A single area is enough for this size (about 20 subnets, 6 OSPF routers).
+
+## Wireless design
+
+There is **one SSID, `CAMPUS-WIFI`, campus-wide**, with **WPA2-Enterprise (802.1X/EAP, AES)**. Authentication runs through AAA-SRV1 (RADIUS), the strongest wireless security Packet Tracer 9.0.1 supports (it has no WPA3). There are 13 LAP-PT access points: 2 per floor in every building (12) plus **AP-OUTDOOR-01** for the common area. All of them join **WLC-CORE1** over CAPWAP. Because client traffic is tunneled to the WLC and placed on a single wireless VLAN (120) at the core, a client keeps the same IP address as it roams between buildings and outdoors. Packet Tracer does not model real RF, so coverage is shown by AP placement and labels in the physical/logical views.
+
+## Internet connection
+
+Path: CAMPUS-FW1 (outside) -> EDGE-RTR1 -> ISP-RTR1 -> simulated Internet (EXT-HOST1, INET-SRV1). The links use RFC 5737 documentation addresses (203.0.113.0/29, 198.51.100.0/30, 192.0.2.0/24). Internal clients reach the Internet through **PAT on CAMPUS-FW1** (all of 10.50.0.0/16 is translated to the firewall's outside address).
+
+## DMZ design
+
+The DMZ is a separate firewall interface (security level 50) with its own switch and subnet (10.50.3.176/28). It holds **WEB-DMZ1** (public HTML site) and **PROXY-DMZ1**. WEB-DMZ1 has a static NAT to 203.0.113.5, and the outside ACL permits only HTTP/HTTPS to it. The DMZ can reach the Internet but **cannot start connections into the campus**.
+
+## Security strategy
+
+- **Firewall zones:** ASA 5506-X with outside (0) / dmz (50) / inside (100). Unsolicited inbound traffic to the inside is dropped. Only web traffic to the DMZ web server is allowed in. Stateful inspection handles return traffic (ICMP, DNS and HTTP are inspected).
+- **IDS/IPS:** IPS-RTR1 sits **inline between the core and the firewall**, so it inspects every campus-to-Internet and campus-to-DMZ flow with IOS IPS. Alerts go to the syslog server on DNS-SRV1.
+- **IT Sandbox isolation:** `SANDBOX-IN` on VLAN 80 permits only DHCP, DNS, its own gateway and the Internet. All other 10.50.0.0/16 destinations (Administration, servers, infrastructure) are denied.
+- **Management-plane restriction:** SSH v2 only, with local accounts. A `MGMT-ONLY` access-class on all VTY lines (and `ssh` statements on the ASA) allows only the IT-Ops VLAN and the server-room KMS station.
+- **Layer-2 hardening:** unused ports shut down and parked, an unused native VLAN, no DTP on trunks, PortFast/BPDU Guard on edge ports.
+- **No secrets in this repository:** all passwords and keys in `configs/` appear as `<REDACTED>`.
+
+## Known limitations
+
+- Each building has one distribution switch. Redundancy is provided at the core, on the dual fiber uplinks, and on the EtherChannel bundles, not with a second distribution switch.
+- IOS IPS on an ISR stands in for a dedicated IPS appliance, which Packet Tracer does not have.
+- The NAS, UPS, proxy and KMS station are labeled representations of those devices.
+- Packet Tracer 9.0.1 does not restore `ip ips` commands when it opens a .pkt file (the securityk9 license and `flash:ipsdir` do load). The IPS configuration on IPS-RTR1 was entered from its CLI; if it is missing after opening the file, paste it from `configs/IPS-RTR1.txt`.
